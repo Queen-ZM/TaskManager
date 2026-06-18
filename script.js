@@ -1,37 +1,43 @@
-// ==============================
-// TASK MANAGER APPLICATION
-// WEEK 1 PROJECT
-// ==============================
+// ===============================
+// TASK MANAGER APP (WEEK 1 + 2)
+// ===============================
 
-// Array to store all tasks
-let tasks = [];
+// Load tasks from localStorage OR empty array
+let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
 
-// Get HTML elements
+// DOM elements
 const taskInput = document.getElementById("taskInput");
 const addButton = document.getElementById("addButton");
 const taskList = document.getElementById("taskList");
 
-// Task ID counter
-let taskId = 1;
+// Track task IDs
+let taskId = tasks.length > 0 ? tasks[tasks.length - 1].id + 1 : 1;
 
-// Add button event listener
+// ===============================
+// SAVE TO LOCAL STORAGE
+// ===============================
+function saveTasks() {
+    localStorage.setItem("tasks", JSON.stringify(tasks));
+}
+
+// ===============================
+// ADD TASK
+// ===============================
 addButton.addEventListener("click", addTask);
 
 // Function to add a task
 function addTask() {
+    const text = taskInput.value.trim();
 
-    const taskText = taskInput.value.trim();
-
-    // Validation
-    if (taskText === "") {
-        alert("Please enter a task.");
+    if (text === "") {
+        alert("Please enter a task");
         return;
     }
 
     // Create task object
     const task = {
         id: taskId,
-        name: taskText,
+        name: text,
         completed: false
     };
 
@@ -43,14 +49,14 @@ function addTask() {
     // Clear input box
     taskInput.value = "";
 
-    // Refresh display
-    displayTasks();
+    saveTasks();
+    renderTasks();
 }
 
-// Function to display tasks
-function displayTasks() {
-
-    // Clear existing list
+// ===============================
+// RENDER TASKS
+// ===============================
+function renderTasks() {
     taskList.innerHTML = "";
 
     // Loop through task array
@@ -61,114 +67,129 @@ function displayTasks() {
         // Create list item
         const li = document.createElement("li");
 
-        li.textContent = task.name;
-
-        // Apply completed style
-        if (task.completed === true) {
+        if (task.completed) {
             li.classList.add("completed");
         }
 
-        // Complete button
-        const completeButton =
-            document.createElement("button");
+        li.textContent = task.name;
 
-        completeButton.textContent = "Complete";
+        // ===========================
+        // COMPLETE BUTTON
+        // ===========================
+        const completeBtn = document.createElement("button");
+        completeBtn.textContent = "Complete";
+        completeBtn.classList.add("smallBtn");
 
-        completeButton.addEventListener(
-            "click",
-            function () {
-                completeTask(task.id);
-            }
-        );
+        completeBtn.onclick = function () {
+            toggleComplete(task.id);
+        };
 
-        // Delete button
-        const deleteButton =
-            document.createElement("button");
+        // ===========================
+        // DELETE BUTTON
+        // ===========================
+        const deleteBtn = document.createElement("button");
+        deleteBtn.textContent = "Delete";
+        deleteBtn.classList.add("smallBtn");
 
-        deleteButton.textContent = "Delete";
+        deleteBtn.onclick = function () {
+            deleteTask(task.id);
+        };
 
-        deleteButton.addEventListener(
-            "click",
-            function () {
-                deleteTask(task.id);
-            }
-        );
+        // ===========================
+        // EDIT BUTTON (WEEK 2)
+        // ===========================
+        const editBtn = document.createElement("button");
+        editBtn.textContent = "Edit";
+        editBtn.classList.add("smallBtn");
 
-        // Add buttons to list item
-        li.appendChild(document.createTextNode(" "));
-        li.appendChild(completeButton);
+        editBtn.onclick = function () {
+            editTask(task.id);
+        };
 
-        li.appendChild(document.createTextNode(" "));
-        li.appendChild(deleteButton);
+        li.appendChild(completeBtn);
+        li.appendChild(editBtn);
+        li.appendChild(deleteBtn);
 
         // Add list item to page
         taskList.appendChild(li);
     }
 
-    // Display task statistics
-    showStatistics();
+    updateStats();
 }
 
-// Function to mark task completed
-function completeTask(id) {
-
+// ===============================
+// TOGGLE COMPLETE
+// ===============================
+function toggleComplete(id) {
     for (let i = 0; i < tasks.length; i++) {
 
         if (tasks[i].id === id) {
-
-            tasks[i].completed = true;
+            tasks[i].completed = !tasks[i].completed;
             break;
         }
     }
 
-    displayTasks();
+    saveTasks();
+    renderTasks();
 }
 
-// Function to delete task
+// ===============================
+// DELETE TASK
+// ===============================
 function deleteTask(id) {
+    tasks = tasks.filter(task => task.id !== id);
 
-    tasks = tasks.filter(function(task) {
-        return task.id !== id;
-    });
-
-    displayTasks();
+    saveTasks();
+    renderTasks();
 }
 
-// Function to show statistics
-function showStatistics() {
+// ===============================
+// EDIT TASK (WEEK 2 FEATURE)
+// ===============================
+function editTask(id) {
+    for (let i = 0; i < tasks.length; i++) {
+        if (tasks[i].id === id) {
 
-    let completedCount = 0;
+            let newName = prompt("Edit task:", tasks[i].name);
+
+            if (newName !== null && newName.trim() !== "") {
+                tasks[i].name = newName.trim();
+            }
+
+            break;
+        }
+    }
+
+    saveTasks();
+    renderTasks();
+}
+
+// ===============================
+// STATS FUNCTION
+// ===============================
+function updateStats() {
+    let completed = 0;
 
     for (let i = 0; i < tasks.length; i++) {
-
-        if (tasks[i].completed === true) {
-            completedCount++;
+        if (tasks[i].completed) {
+            completed++;
         }
     }
 
-    console.log("Total Tasks: " + tasks.length);
-    console.log("Completed Tasks: " + completedCount);
+    console.log("Total Tasks:", tasks.length);
+    console.log("Completed Tasks:", completed);
 }
 
-// Enter key support
-taskInput.addEventListener(
-    "keypress",
-    function(event) {
-
-        if (event.key === "Enter") {
-            addTask();
-        }
+// ===============================
+// ENTER KEY SUPPORT
+// ===============================
+taskInput.addEventListener("keypress", function (e) {
+    if (e.key === "Enter") {
+        addTask();
     }
-);
+});
 
-// Startup message
-console.log("Task Manager Started");
-
-// Example task object structure
-/*
-{
-    id: 1,
-    name: "Finish Homework",
-    completed: false
-}
-*/
+// ===============================
+// INITIAL LOAD
+// ===============================
+renderTasks();
